@@ -16,24 +16,33 @@ import sys
 from pathlib import Path
 
 _scripts_dir = str(
-    Path(__file__).resolve().parent.parent.parent / "ai-native-sdlc-engine"
+    Path(__file__).resolve().parent.parent / "ai-native-sdlc-engine"
 )
 if _scripts_dir not in sys.path:
     sys.path.insert(0, _scripts_dir)
 
 try:
-    from langgraph_engine.diagrams.drawio.drawio_converter_enriched import (  # noqa: F401
+    from sdlc_engine.diagrams.drawio.drawio_converter_enriched import (  # noqa: F401
         DrawioConverter,
         RICH_STYLE_CONFIG,
         DEFAULT_STYLE_CONFIG,
         UML_CLASS_STYLES,
         UML_ARROW_STYLES,
     )
-except ImportError as _e:
-    import logging as _logging
-    _logging.getLogger(__name__).warning(
-        "drawio_converter_enriched: could not import from langgraph_engine: %s", _e
-    )
+except ImportError:
+    try:
+        from langgraph_engine.diagrams.drawio.drawio_converter_enriched import (  # noqa: F401
+            DrawioConverter,
+            RICH_STYLE_CONFIG,
+            DEFAULT_STYLE_CONFIG,
+            UML_CLASS_STYLES,
+            UML_ARROW_STYLES,
+        )
+    except ImportError as _e:
+        import logging as _logging
+        _logging.getLogger(__name__).warning(
+            "drawio_converter_enriched: could not import from sdlc_engine/langgraph_engine: %s", _e
+        )
 
     from typing import Any, Dict
 

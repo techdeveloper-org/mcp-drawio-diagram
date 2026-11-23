@@ -352,11 +352,11 @@ def _scripts_dir():
     """Return the resolved ai-native-sdlc-engine root, or the first candidate.
 
     Returns:
-        Path to the directory that contains ``langgraph_engine``, or the first
+        Path to the directory that contains ``sdlc_engine`` or ``langgraph_engine``, or the first
         probe candidate when none of them does.
     """
     for candidate in _engine_root_candidates():
-        if (candidate / "langgraph_engine" / "__init__.py").is_file():
+        if (candidate / "sdlc_engine" / "__init__.py").is_file() or (candidate / "langgraph_engine" / "__init__.py").is_file():
             return candidate
     return _engine_root_candidates()[0]
 
@@ -364,21 +364,21 @@ def _scripts_dir():
 def _ensure_scripts_path():
     """Put the ai-native-sdlc-engine root on sys.path.
 
-    Only a directory that actually contains ``langgraph_engine/__init__.py`` is
-    added, so a stale or renamed checkout produces an explicit failure instead
-    of a silently ineffective sys.path entry.
+    Only a directory that actually contains ``sdlc_engine/__init__.py`` or
+    ``langgraph_engine/__init__.py`` is added, so a stale or renamed checkout produces
+    an explicit failure instead of a silently ineffective sys.path entry.
 
     Returns:
         The Path that was added or already present, or None when no candidate
         contains the package.
     """
     for candidate in _engine_root_candidates():
-        if (candidate / "langgraph_engine" / "__init__.py").is_file():
+        if (candidate / "sdlc_engine" / "__init__.py").is_file() or (candidate / "langgraph_engine" / "__init__.py").is_file():
             if str(candidate) not in sys.path:
                 sys.path.insert(0, str(candidate))
             return candidate
     _LOG.warning(
-        "langgraph_engine not found in any known location: %s. "
+        "sdlc_engine/langgraph_engine not found in any known location: %s. "
         "Set AI_NATIVE_SDLC_ENGINE_PATH to the ai-native-sdlc-engine checkout.",
         ", ".join(str(c) for c in _engine_root_candidates()),
     )
@@ -386,20 +386,12 @@ def _ensure_scripts_path():
 
 
 def _get_converter():
-    """Lazy import and return a DrawioConverter instance.
-
-    Returns:
-        DrawioConverter instance from
-        langgraph_engine.diagrams.drawio.drawio_converter_enriched -- the
-        3-arg-signature subclass (convert(diagram_type, analysis_data,
-        style_config=None)), not the 2-arg base class. mcp-drawio-diagram#4:
-        the base class re-exported from langgraph_engine.diagrams
-        .drawio_converter raises TypeError against every call site in this
-        file, all of which pass (or rely on default handling for) a third
-        argument.
-    """
+    """Lazy import and return a DrawioConverter instance."""
     _ensure_scripts_path()
-    from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+    try:
+        from sdlc_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+    except ImportError:
+        from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
     return DrawioConverter()
 
 
@@ -414,6 +406,8 @@ def _get_ast_analyzer(project_path):
     """
     _ensure_scripts_path()
     try:
+        from sdlc_engine.diagrams.ast_analyzer import UMLAstAnalyzer
+    except ImportError:
         from langgraph_engine.diagrams.ast_analyzer import UMLAstAnalyzer
         analyzer = UMLAstAnalyzer(project_path)
         return analyzer.analyze()
@@ -436,6 +430,8 @@ def _get_call_graph_data(project_path):
     """
     _ensure_scripts_path()
     try:
+        from sdlc_engine.call_graph_builder import CallGraphBuilder
+    except ImportError:
         from langgraph_engine.call_graph_builder import CallGraphBuilder
         builder = CallGraphBuilder(project_path)
         graph = builder.build()
@@ -652,8 +648,12 @@ def generate_drawio_diagram(
     # drawio_converter is a 2-arg convert(diagram_type, analysis_data); this
     # call site passes a third argument (or relies on the 15-type
     # SUPPORTED_TYPES list), which only the enriched subclass provides.
-    from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
-    from langgraph_engine.diagrams.drawio_converter import get_shareable_url
+    try:
+        from sdlc_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+        from sdlc_engine.diagrams.uml.drawio_converter import get_shareable_url
+    except ImportError:
+        from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+        from langgraph_engine.diagrams.drawio_converter import get_shareable_url
 
     style_config = None
     if use_rich_styles:
@@ -767,8 +767,12 @@ def generate_all_drawio(
     # drawio_converter is a 2-arg convert(diagram_type, analysis_data); this
     # call site passes a third argument (or relies on the 15-type
     # SUPPORTED_TYPES list), which only the enriched subclass provides.
-    from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
-    from langgraph_engine.diagrams.drawio_converter import get_shareable_url
+    try:
+        from sdlc_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+        from sdlc_engine.diagrams.uml.drawio_converter import get_shareable_url
+    except ImportError:
+        from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+        from langgraph_engine.diagrams.drawio_converter import get_shareable_url
 
     model_data_map = {}
     model_data_errors = {}
@@ -910,7 +914,10 @@ def get_shareable_url(
     """
     _audit("get_shareable_url", {"drawio_file_path": drawio_file_path, "github_repo": github_repo, "github_branch": github_branch})
     _ensure_scripts_path()
-    from langgraph_engine.diagrams.drawio_converter import get_shareable_url as _get_url
+    try:
+        from sdlc_engine.diagrams.uml.drawio_converter import get_shareable_url as _get_url
+    except ImportError:
+        from langgraph_engine.diagrams.drawio_converter import get_shareable_url as _get_url
 
     fp = Path(drawio_file_path)
     if not fp.exists():
@@ -1053,8 +1060,12 @@ def convert_mermaid_to_drawio(
     # drawio_converter is a 2-arg convert(diagram_type, analysis_data); this
     # call site passes a third argument (or relies on the 15-type
     # SUPPORTED_TYPES list), which only the enriched subclass provides.
-    from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
-    from langgraph_engine.diagrams.drawio_converter import get_shareable_url
+    try:
+        from sdlc_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+        from sdlc_engine.diagrams.uml.drawio_converter import get_shareable_url
+    except ImportError:
+        from langgraph_engine.diagrams.drawio.drawio_converter_enriched import DrawioConverter
+        from langgraph_engine.diagrams.drawio_converter import get_shareable_url
 
     MERMAID_TYPE_MAP = {
         "class_diagram":                "class",
