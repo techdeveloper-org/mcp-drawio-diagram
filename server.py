@@ -406,9 +406,13 @@ def _get_ast_analyzer(project_path):
     """
     _ensure_scripts_path()
     try:
-        from sdlc_engine.diagrams.ast_analyzer import UMLAstAnalyzer
-    except ImportError:
-        from langgraph_engine.diagrams.ast_analyzer import UMLAstAnalyzer
+        try:
+            from sdlc_engine.diagrams.uml.ast_analyzer import UMLAstAnalyzer
+        except ImportError:
+            try:
+                from sdlc_engine.diagrams.ast_analyzer import UMLAstAnalyzer
+            except ImportError:
+                from langgraph_engine.diagrams.ast_analyzer import UMLAstAnalyzer
         analyzer = UMLAstAnalyzer(project_path)
         return analyzer.analyze()
     except Exception as exc:
@@ -430,9 +434,16 @@ def _get_call_graph_data(project_path):
     """
     _ensure_scripts_path()
     try:
-        from sdlc_engine.call_graph_builder import CallGraphBuilder
-    except ImportError:
-        from langgraph_engine.call_graph_builder import CallGraphBuilder
+        try:
+            from sdlc_engine.analysis.parsers.call_graph_builder_legacy import CallGraphBuilder
+        except ImportError:
+            try:
+                from sdlc_engine.parsers.call_graph_builder_legacy import CallGraphBuilder
+            except ImportError:
+                try:
+                    from sdlc_engine.call_graph_builder import CallGraphBuilder
+                except ImportError:
+                    from langgraph_engine.call_graph_builder import CallGraphBuilder
         builder = CallGraphBuilder(project_path)
         graph = builder.build()
         classes = []
